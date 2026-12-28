@@ -1,6 +1,6 @@
 import {createGame,step,rewind,restart} from './engine.mjs';
 import {levels} from './levels.mjs';
-import {Renderer} from './renderer.mjs';
+import {Renderer} from './renderer.mjs?v=3';
 
 const $=id=>document.getElementById(id), KEY='echo-courier-progress-v1';
 let progress={best:{},last:0};

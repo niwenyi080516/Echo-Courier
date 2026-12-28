@@ -5,11 +5,11 @@
  */
 const CELL = 64, PAD = 20, TAU = Math.PI * 2;
 const P = {
-  bg:'#080f20', floor:'#14263d', floor2:'#162940', edge:'#283f57',
-  grid:'#20344a', wall:'#293e55', wallTop:'#415b73', wallDark:'#152639',
-  cyan:'#79f1e9', cyanDark:'#2e999e', cyanPale:'#c1fffa',
-  gold:'#ffc96e', goldDark:'#ae7436', goldPale:'#fff1b8', white:'#e4f5ff',
-  muted:'#617992', pink:'#f78ba5'
+  bg:'#172a2c', floor:'#344d44', floor2:'#395348', edge:'#597062',
+  grid:'#2c443d', wall:'#5d7062', wallTop:'#9b9d81', wallDark:'#1a3530',
+  cyan:'#9eddd7', cyanDark:'#4d928f', cyanPale:'#d1f4ea',
+  gold:'#fbc263', goldDark:'#a76037', goldPale:'#fff0bc', white:'#f0ead5',
+  muted:'#a2ad9b', pink:'#eaa181'
 };
 const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
 const lerp = (a,b,t)=>a+(b-a)*t;
@@ -122,14 +122,14 @@ export class Renderer{
     const w=this.logicalW,h=this.logicalH,grid=s.level.grid;
     c.setTransform(this.pixelW/w,0,0,this.pixelH/h,0,0);
     c.fillStyle=P.bg;c.fillRect(0,0,w,h);
-    let halo=c.createLinearGradient(0,0,w,h);halo.addColorStop(0,'#142548');halo.addColorStop(.52,'#0b192d');halo.addColorStop(1,'#0a1020');
-    rounded(c,5,5,w-10,h-10,13,halo,'#30405a',1.4);
-    rounded(c,13,13,w-26,h-26,7,'#091526','#31485e',1.2);
-    // Thin luminous station-panel edges.
-    for(let dx of [0,1])for(let dy of [0,1]){
-      let x=dx?w-10:10,y=dy?h-10:10,sx=dx?-1:1,sy=dy?-1:1;
-      line(c,x,y,x+sx*15,y,'#5a7f96',1.6);line(c,x,y,x,y+sy*13,'#5a7f96',1.6);
-      circle(c,x+sx*4,y+sy*4,1.5,P.cyanDark);
+    // An engraved postal routing tray: matte ink, brass registration marks.
+    rounded(c,5,5,w-10,h-10,4,'#213a37','#40574b',1.6);
+    rounded(c,12,12,w-24,h-24,2,'#203631','#738373',1);
+    for (const dx of [0,1]) for (const dy of [0,1]){
+      const x=dx?w-9:9,y=dy?h-9:9,sx=dx?-1:1,sy=dy?-1:1;
+      line(c,x,y,x+sx*14,y,'#beae7a',1.2);
+      line(c,x,y,x,y+sy*14,'#beae7a',1.2);
+      circle(c,x+sx*4,y+sy*4,1.3,'#bbaf80');
     }
     for(let y=0;y<this.rows;y++)for(let x=0;x<this.cols;x++){let ch=grid[y]?.[x]||'#';this._floor(c,x,y,ch);}
     // Draw replay path under objects, showing the echo's recorded itinerary.
@@ -157,41 +157,44 @@ export class Renderer{
     this.canvas.setAttribute('aria-label',`地图 ${this.cols} 列 ${this.rows} 行；邮差位置第 ${s.player.x+1} 列第 ${s.player.y+1} 行；第 ${s.turn||0} 拍；星钥 ${collected.size} / ${s.totalCrystals||0}；${s.echo?'回声已激活':'无回声'}；${s.status||''}`);
   }
   _floor(c,x,y,ch){
-    let [a,b]=fitTile(x,y),v=hash(x,y);
-    rounded(c,a+.7,b+.7,CELL-1.4,CELL-1.4,1.5,ch==='#'?'#0d1a2c':v<4?P.floor:P.floor2,'#1c3146',.8);
+    const [a,b]=fitTile(x,y),v=hash(x,y);
+    rounded(c,a+.5,b+.5,CELL-1,CELL-1,1,ch==='#'?'#203631':v<4?P.floor:P.floor2,P.grid,1);
     if(ch==='#')return;
-    const k=v%3;
-    line(c,a+5,b+9,a+CELL-6,b+9,'#21384e',.8);
-    line(c,a+5,b+CELL-7,a+CELL-6,b+CELL-7,'#0d1c2e',.8);
-    if(k===0){line(c,a+8,b+13,a+8,b+21,'#314c64',.9);line(c,a+8,b+13,a+15,b+13,'#314c64',.9);}
-    if(k===1){line(c,a+CELL-9,b+CELL-13,a+CELL-9,b+CELL-21,'#314c64',.9);line(c,a+CELL-9,b+CELL-13,a+CELL-16,b+CELL-13,'#314c64',.9);}
-    if(k===2){for(let j=0;j<3;j++)circle(c,a+7+j*4,b+CELL-13,1,'#314c64');}
+    // Hairlines and small print marks; no visual noise around interactive objects.
+    line(c,a+6,b+6,a+CELL-7,b+6,'#52675a',.7);
+    line(c,a+6,b+CELL-6,a+CELL-7,b+CELL-6,'#2b443b',.7);
+    if(v%3===0){for(let j=0;j<3;j++)circle(c,a+7+j*4,b+CELL-11,.8,'#88947b');}
     if(ch==='.'&&v%7===0){
-      // Tiny engraved detail, subordinate to game symbols.
-      line(c,a+24,b+32,a+39,b+32,'#233c52',.7);
-      line(c,a+32,b+25,a+32,b+39,'#233c52',.7);
+      line(c,a+28,b+32,a+36,b+32,'#667b66',.8);
+      line(c,a+32,b+28,a+32,b+36,'#667b66',.8);
     }
   }
   _wall(c,x,y,g){
-    let [a,b]=fitTile(x,y),v=hash(x,y);
-    let gradient=c.createLinearGradient(a,b,a,b+CELL);gradient.addColorStop(0,'#3b5269');gradient.addColorStop(1,'#293f55');
-    // Depthy armored partitions and recessed service grille.
-    rounded(c,a+2,b+6,CELL-4,CELL-5,5,'#0a1527','#0b1424',1);
-    rounded(c,a+3,b+2,CELL-6,CELL-12,4,gradient,'#4a637b',1);
-    rounded(c,a+9,b+9,CELL-18,CELL-25,3,v%3===0?'#253c52':'#2d465b','#20354b',1);
-    line(c,a+8,b+CELL-12,a+CELL-8,b+CELL-12,'#14283c',2);
-    line(c,a+8,b+5,a+CELL-8,b+5,'#526e83',1);
-    for(let xx of [a+8,a+CELL-8]){circle(c,xx,b+7,1.35,'#90a6b6');}
-    if(v%3===0){
-      for(let j=0;j<4;j++)line(c,a+16,b+15+j*6,a+CELL-16,b+15+j*6,'#172d40',1.5);
+    const [a,b]=fitTile(x,y),v=hash(x,y);
+    // Industrial cabinets, rendered with three flat inks instead of chrome gradients.
+    const top=v<4?'#7d8a72':v<8?'#758371':'#84917a';
+    rounded(c,a+2,b+5,CELL-4,CELL-6,3,'#152d2b','#1a302e',1);
+    rounded(c,a+3,b+2,CELL-6,CELL-12,3,top,'#384c41',1);
+    line(c,a+6,b+5,a+CELL-6,b+5,'#aab098',1.3);
+    poly(c,[[a+3,b+CELL-10],[a+CELL-3,b+CELL-10],[a+CELL-6,b+CELL-3],[a+5,b+CELL-3]],'#41594d');
+    const panel=v%3===0;
+    rounded(c,a+9,b+10,CELL-18,CELL-26,2,panel?'#485e4f':'#6a7e69','#536858',.8);
+    if(panel){
+      for(let j=0;j<4;j++) {
+        line(c,a+15,b+17+j*6,a+CELL-15,b+17+j*6,'#243f35',2);
+        line(c,a+15,b+19+j*6,a+CELL-15,b+19+j*6,'#7a8970',.7);
+      }
     }else{
-      line(c,a+13,b+13,a+CELL-18,b+13,'#567188',.8);
-      line(c,a+13,b+13,a+13,b+CELL-22,'#48657a',.8);
-      rounded(c,a+CELL-19,b+14,6,3,1,v%5===0?'#78d8d8':'#59768a');
-      if(v%5===0)glow(c,a+CELL-16,b+15,10,'#5be9e922');
+      line(c,a+14,b+14,a+CELL-17,b+14,'#98a18a',.8);
+      line(c,a+14,b+14,a+14,b+CELL-23,'#98a18a',.8);
+      rounded(c,a+CELL-20,b+22,5,13,1,'#3c5548');
+      if(v===5)rounded(c,a+20,b+CELL-23,17,4,0,'#ba7953');
     }
-    // Broken edges mark continuous neighbors while preserving wall tile boundaries.
-    if(g[y]?.[x+1]==='#') line(c,a+CELL-3,b+13,a+CELL-3,b+CELL-16,'#1b3044',1);
+    for(const xx of [a+8,a+CELL-8]){
+      circle(c,xx,b+7,1.5,'#c1c2a3','#495c4f',.6);
+      circle(c,xx,b+CELL-13,1.2,'#455f50');
+    }
+    if(g[y]?.[x+1]==='#')line(c,a+CELL-3,b+12,a+CELL-3,b+CELL-15,'#263e36',1);
   }
   _trail(c,s){
     if(!s.echoPath||s.echoPath.length<2)return;
@@ -207,28 +210,27 @@ export class Renderer{
     c.restore();
   }
   _start(c,x,y){
-    let [a,b]=center(x,y);
+    const [a,b]=center(x,y);
     c.save();c.translate(a,b);
-    rounded(c,-23,-23,46,46,8,'#28434d','#648a9b',1.3);
-    rounded(c,-19,-19,38,38,5,'#17313d','#466272',1);
-    // Origin: white outlined chevrons and center crosshair.
-    poly(c,[[-9,7],[0,-6],[9,7]],null,'#b0c4cd',2.2);
-    line(c,-9,12,9,12,'#8aa5b2',1.2);
-    txt(c,'START',0,24,'#9fb4c3',8);
+    rounded(c,-24,-24,48,48,4,'#2a403a','#acb39a',1.4);
+    c.setLineDash([3,3]);rounded(c,-20,-20,40,40,1.5,null,'#9da98b',1);c.setLineDash([]);
+    poly(c,[[-10,7],[0,-7],[10,7]],null,'#d0d5ba',2.2);
+    line(c,-10,12,10,12,'#a7af98',1.3);
+    
     c.restore();
   }
   _exit(c,x,y,ready){
-    let [a,b]=center(x,y),col=ready?P.cyan:P.muted;
+    const [a,b]=center(x,y),col=ready?P.cyan:'#9da890';
     c.save();c.translate(a,b);
-    if(ready)glow(c,0,0,38,'#58efba55');
-    rounded(c,-25,-25,50,50,9,'#132e3a',col,1.8);
-    circle(c,0,0,20,ready?'#265a55':'#223747',col,1.4);
-    c.setLineDash([3,4]);circle(c,0,0,15,null,col,1);c.setLineDash([]);
-    // Mailbox icon, a distinct destination from the diamond pad.
-    rounded(c,-11,-7,22,14,2,ready?'#88f7da':'#718da1',null);
-    poly(c,[[-10,-6],[0,2],[10,-6]],null,'#224d55',1.5);
-    line(c,-9,6,-3,0,'#224d55',1);line(c,9,6,3,0,'#224d55',1);
-    txt(c,'EXIT',0,25,ready?P.cyanPale:'#b0bfca',8);
+    if(ready)glow(c,0,0,35,'#aee6cc38');
+    rounded(c,-25,-25,50,50,5,'#1c3530',col,1.6);
+    rounded(c,-20,-20,40,40,2,ready?'#7bada0':'#576c5b','#2b473b',1);
+    // Destination is a double-lined postal stamp, not a generic glowing portal.
+    c.setLineDash([1.5,2.5]);rounded(c,-16,-16,32,32,1,null,ready?'#d5ead2':'#9aaa91',1);c.setLineDash([]);
+    rounded(c,-11,-7,22,14,1,ready?'#f2f1d2':'#c2c6a5');
+    poly(c,[[-10,-6],[0,2],[10,-6]],null,'#425c50',1.5);
+    line(c,-9,6,-3,0,'#425c50',1);line(c,9,6,3,0,'#425c50',1);
+    txt(c,'EXIT',0,27,ready?P.cyanPale:'#d4d6b8',7);
     c.restore();
   }
   _crystal(c,x,y){
@@ -246,77 +248,75 @@ export class Renderer{
     c.restore();
   }
   _plate(c,x,y,active,latched){
-    let [a,b]=center(x,y);
+    const [a,b]=center(x,y);
     c.save();c.translate(a,b);
-    let col=active?P.cyan:latched?'#75a49a':'#638aa0',fill=active?'#225b55':'#22384c';
-    if(active)glow(c,0,0,36,'#57e7d24d');
-    rounded(c,-24,-24,48,48,8,'#0f2233',col,1.4);
-    rounded(c,-20,-20,40,40,6,fill,active?P.cyan:'#3a566d',1.4);
-    poly(c,[[0,-14],[14,0],[0,14],[-14,0]],active?'#8de6d3':'#324e65',active?P.cyanPale:'#81a2b3',1.6);
-    circle(c,0,0,5,active?'#e0ffef':'#0e2336',active?null:'#638aa0',1);
-    for(let i of [-1,1])for(let j of [-1,1])circle(c,i*16,j*16,2,active?P.cyan:'#516c7e');
-    txt(c,'P',0,25,active?P.cyanPale:'#b0becb',9);
+    const col=active?P.cyan:latched?'#a1c4a6':'#88b7af',fill=active?'#558e81':'#355f5d';
+    rounded(c,-24,-24,48,48,5,'#203c39',col,1.6);
+    rounded(c,-19,-19,38,38,3,fill,active?P.cyan:'#557e77',1.2);
+    poly(c,[[0,-14],[14,0],[0,14],[-14,0]],active?'#c2ddbb':'#447572',active?P.cyanPale:'#acd0c4',1.7);
+    circle(c,0,0,4.5,active?'#f0f4d1':'#274f4e',active?null:'#8abbb1',1);
+    for(const i of [-1,1])for(const j of [-1,1])circle(c,i*16,j*16,1.9,active?'#e8efd0':'#9cbca8');
+    txt(c,'P',0,27,active?P.cyanPale:'#b3d1be',8);
     c.restore();
   }
   _gate(c,x,y,g,open){
-    let [a,b]=center(x,y);
+    const [a,b]=center(x,y);
     c.save();c.translate(a,b);
     const left=g[y]?.[x-1]==='#',right=g[y]?.[x+1]==='#',up=g[y-1]?.[x]==='#',down=g[y+1]?.[x]==='#';
-    // Gate spans a corridor. Choose orientation from adjacent walls.
     if((up?1:0)+(down?1:0)>(left?1:0)+(right?1:0))c.rotate(Math.PI/2);
-    let col=open?P.cyan:P.pink;
-    rounded(c,-30,-15,60,30,7,'#101b30','#48627c',1.4);
-    rounded(c,-27,-11,54,22,4,'#152b41','#324d63',1);
+    const col=open?P.cyan:P.pink;
+    rounded(c,-30,-15,60,30,5,'#263c34','#a3ab91',1.4);
+    rounded(c,-27,-11,54,22,2,'#233c34','#637867',1);
     if(!open){
       for(let j=-18;j<=18;j+=9){
-        rounded(c,j-3,-8,6,16,1,'#6b4056','#a45f79',.65);
-        line(c,j-1,-6,j-1,6,'#e28aa3',1);
+        rounded(c,j-3,-8,6,16,1,'#9a5439','#efab76',.65);
+        line(c,j+2,-5,j-2,3,'#efd797',1.4);
       }
-      rounded(c,-7,-6,14,12,3,'#1a2337','#f4a2b9',1.2);
-      circle(c,0,0,2.3,col);
+      rounded(c,-7,-7,14,14,2,'#583c2d','#f3bc8a',1.2);
+      // Distinct lock glyph in the blocked channel.
+      rounded(c,-3,-1,6,5,1,'#f2d39a');
+      c.beginPath();c.arc(0,-1,2.4,Math.PI,TAU);c.strokeStyle='#f2d39a';c.lineWidth=1.2;c.stroke();
     }else{
-      // Door stacks disappear into paired rails, leaving a visible open channel.
-      rounded(c,-26,-9,9,18,3,'#276d71',col,1);
-      rounded(c,17,-9,9,18,3,'#276d71',col,1);
-      line(c,-15,0,15,0,'#6be9da88',1.3);
-      poly(c,[[-5,-4],[2,0],[-5,4]],null,col,1.4);
+      rounded(c,-26,-9,9,18,2,'#528e81',col,1);
+      rounded(c,17,-9,9,18,2,'#528e81',col,1);
+      line(c,-15,0,15,0,'#8ed7c58c',1.3);
+      poly(c,[[-5,-4],[2,0],[-5,4]],null,col,1.5);
     }
-    for(let j of [-1,1]){rounded(c,j*29-4,-17,8,34,2,'#425670','#5c7891',.8);circle(c,j*29,-10,2.1,col);}
+    for(const j of [-1,1]){
+      rounded(c,j*29-4,-17,8,34,2,'#7a8970','#aab399',.9);
+      circle(c,j*29,-10,2.2,col,'#364b3d',.6);
+    }
     c.restore();
   }
   _courier(c,p,echo,ox=0,oy=0){
     const [x,y]=center(p.x,p.y);
     c.save();c.translate(x+ox,y+oy);
-    let hot=echo?P.cyan:P.gold,light=echo?P.cyanPale:P.goldPale,shadow=echo?'#1e6e7d':'#a96c37';
-    glow(c,0,0,32,echo?'#5ef6eb4c':'#ffbd574a');
-    // Shadow and feet. Courier shape is a suit & satchel silhouette.
-    c.fillStyle=echo?'#105d7055':'#050a18a0';c.beginPath();c.ellipse(0,20,17,6,0,0,TAU);c.fill();
-    if(echo){
-      c.globalAlpha=.78;
-      c.setLineDash([2.5,3.5]);circle(c,0,0,25,null,hot,1.3);c.setLineDash([]);
-    }
-    rounded(c,-13,12,9,10,2,shadow,hot,.8);
-    rounded(c,4,12,9,10,2,shadow,hot,.8);
-    rounded(c,-19,0,7,15,3,shadow,hot,.8);
-    rounded(c,12,0,7,15,3,shadow,hot,.8);
-    let suit=c.createLinearGradient(0,-7,0,16);suit.addColorStop(0,echo?'#4bacb2':'#e8ae59');suit.addColorStop(1,echo?'#215c6a':'#a96330');
-    rounded(c,-14,-5,28,23,6,suit,hot,1.15);
-    rounded(c,-10,2,20,14,3,echo?'#173e50':'#573844',hot,.8);
-    // Mail/packet chest badge.
-    rounded(c,-6,5,12,7,1,light);
-    poly(c,[[-5,5.5],[0,9.5],[5,5.5]],null,shadow,.9);
-    // Helmet with visor, tiny highlights and antenna.
-    rounded(c,-15,-20,30,24,9,echo?'#72c8ce':'#f7c171',light,1.2);
-    rounded(c,-11,-15,22,13,5,echo?'#1c5266':'#2d3046',shadow,1.1);
-    rounded(c,-7,-12,11,3,1.2,echo?P.cyan:'#d0e6fb');
-    circle(c,8,-9.5,1.4,echo?P.cyan:light);
-    line(c,8,-19,12,-24,hot,1.4);circle(c,12,-24,1.9,light);
-    if(echo){
-      // Translucent replay marker independent of hue.
-      c.globalAlpha=1;poly(c,[[-5,-29],[0,-35],[5,-29]],light);
-    }else{
-      poly(c,[[-5,-29],[0,-35],[5,-29]],hot);
-    }
+    const lineInk=echo?'#366a67':'#413e30',hot=echo?P.cyan:P.gold,
+      cream=echo?'#a6d8d0':'#f6e5b7',side=echo?'#629b9b':'#d5b981',
+      jacket=echo?'#507f7b':'#c07143',black='#243c3a';
+    // Hand-drawn-style courier silhouette: brass helmet and oversized post satchel.
+    c.fillStyle='#0d292955';c.beginPath();c.ellipse(0,21,19,5,0,0,TAU);c.fill();
+    if(echo){c.globalAlpha=.85;c.setLineDash([3,3.6]);circle(c,0,0,26,null,hot,1.6);c.setLineDash([]);}
+    rounded(c,-14,12,12,10,2,lineInk,black,1.2);
+    rounded(c,3,12,12,10,2,lineInk,black,1.2);
+    rounded(c,-15,-3,31,22,5,jacket,black,1.8);
+    rounded(c,-19,0,8,13,3,side,black,1.1);
+    rounded(c,12,-1,8,15,3,jacket,black,1.1);
+    // The woven strap crosses the cream uniform.
+    poly(c,[[-12,-3],[-8,-5],[12,12],[8,15]],lineInk,black,.9);
+    rounded(c,-1,3,17,15,2,echo?'#74b3ac':'#e3b26b',black,1.4);
+    poly(c,[[0,4],[7,10],[15,4]],null,lineInk,1);
+    circle(c,7,12,1.3,black);
+    // Visor and two tiny rivets form a readable, friendly face at all map scales.
+    rounded(c,-17,-23,34,26,9,cream,black,1.9);
+    rounded(c,-12,-18,25,15,5,black,lineInk,1);
+    rounded(c,-10,-16,10,2.5,1,echo?P.cyan:'#e9cf93');
+    circle(c,5,-10,2,cream);circle(c,-4,-10,2,cream);
+    rounded(c,-19,-16,4,11,1.5,side,black,.9);
+    rounded(c,15,-16,4,11,1.5,side,black,.9);
+    line(c,9,-23,13,-29,lineInk,1.5);circle(c,13,-29,2.2,hot,black,.7);
+    if(echo)c.globalAlpha=1;
+    poly(c,[[-4,-31],[0,-35],[4,-31],[0,-28]],hot,black,.8);
     c.restore();
   }
 }
