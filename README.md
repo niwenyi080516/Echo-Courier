@@ -1,2 +1,14 @@
-# Echo-Courier
-回声邮差 / Echo Courier — an original time-loop puzzle game.
+# 回声邮差 / Echo Courier
+
+原创、无服务器的时间回声解谜游戏。每次行动记录真实位置，生成回声后，过去的自己会逐拍重演路线并停在终点。两者同时点亮全部压力板即可打开门，收集全部星钥后抵达出口。
+
+## 游玩
+- WASD / 方向键移动；空格等待一拍；R 生成回声；Q 重开关卡；H 提示。
+- 手机使用屏幕按键或在地图上滑动。
+- 关卡挑战、最佳拍数和选中关卡仅保存于当前浏览器，清除浏览器数据会清除它们。
+
+## 开发
+纯原生 HTML/CSS/ES modules + Canvas，无第三方运行时、无登录或网络服务。通过静态 HTTP 服务器启动，例如 `python -m http.server 8000`；不要直接用 file:// 打开 ES module。
+`node --test *.test.mjs` 运行逻辑测试。
+
+作品的代码、地图、画面均为本次原创，无外部音乐或版权素材。
