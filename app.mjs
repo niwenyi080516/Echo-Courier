@@ -9,7 +9,7 @@ try {
  if(raw&&typeof raw==='object'){progress.best=raw.best&&typeof raw.best==='object'?Object.fromEntries(Object.entries(raw.best).filter(([k,v])=>Number.isInteger(+k)&&+k>=0&&+k<levels.length&&Number.isFinite(v)&&v>=0)):{};progress.last=Number.isInteger(raw.last)&&raw.last>=0&&raw.last<levels.length?raw.last:0}
 }catch{}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(progress))}catch{}}
-let index=progress.last,state=createGame(levels[index]),totalMoves=0,rewinds=0,hintVisible=false,renderedWin=false;
+let index=progress.last,state=createGame(levels[index]),totalMoves=0,rewinds=0,hintVisible=false,renderedWin=false,notice='';
 const canvas=$('map'),renderer=new Renderer(canvas),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const parFor=l=>l.par||Math.max(1,(l.solution?.record?.length||0)+(l.solution?.play?.length||0));
 const pad=n=>String(n).padStart(2,'0');
@@ -17,37 +17,39 @@ function label(i){return levels[i].name || ('站点 '+pad(i+1))}
 function renderLevels(){
  const container=$('levels');container.replaceChildren();
  levels.forEach((l,i)=>{
-  const b=document.createElement('button'),best=progress.best[i];b.className='level-button'+(i===index?' current':'')+(Number.isFinite(best)?' done':'');
-  b.setAttribute('aria-label','第 '+(i+1)+' 站：'+label(i)+(Number.isFinite(best)?'，已完成，最佳 '+best+' 拍':''));
+  const b=document.createElement('button'),best=progress.best[i],done=Number.isFinite(best);b.className='level-button'+(i===index?' current':'')+(done?' done':'');
+  b.setAttribute('aria-label','第 '+(i+1)+' 站：'+label(i)+(done?'，已完成，最佳 '+best+' 拍':''));
   b.setAttribute('aria-current',i===index?'true':'false');
-  const title=document.createElement('span');title.textContent=pad(i+1);
-  const sub=document.createElement('small');sub.textContent=Number.isFinite(best)?best+' 拍':'—';
-  b.append(title,sub);b.addEventListener('click',()=>loadLevel(i));container.append(b);
+  const n=document.createElement('span');n.className='n';n.textContent=(done?'✓ ':'')+pad(i+1);
+  const title=document.createElement('span');title.textContent=label(i);
+  const score=document.createElement('small');score.textContent=done?'最佳 '+best+' 拍':'';
+  b.append(n,title,score);b.addEventListener('click',()=>loadLevel(i));container.append(b);
  });
  $('progress').textContent=Object.keys(progress.best).length+'/'+levels.length;
 }
+function paused(){return $('help-modal').open||$('stations-modal').open||$('win-modal').open}
+function prompt(){
+ if(notice)return notice;
+ if(state.won)return '投递成功。';
+ if(state.echoPath.length){const end=state.echoPath.length-1;return state.turn>=end?'回声已就位。':'回声重演 '+state.turn+' / '+end+' 拍';}
+ if(state.gatesOpen&&state.collected.length===state.totalCrystals)return '星钥已齐，前往出口。';
+ if(!state.gatesOpen)return levels[index].grid.join('').split('P').length>2?'让你和回声同时踩住压力板。':'踩亮压力板开门。';
+ return '收齐星钥，前往出口。';
+}
 function update({animate=true}={}){
- const l=levels[index], echo=state.echoPath.length>0;
+ const l=levels[index];
  $('level-num').textContent=pad(index+1);
+ $('level-num').setAttribute('aria-label','第 '+(index+1)+' 站');
  $('level-name').textContent=label(index);
- $('subtitle').textContent=l.subtitle||'收集星钥并穿过出口。';
- $('sector').textContent=state.won?'投递成功':Number.isFinite(progress.best[index])?'已解锁档案':'档案未完成';
  $('crystals').textContent=state.collected.length+' / '+state.totalCrystals;
  $('moves').textContent=totalMoves;
- const hasPlates=l.grid.some(s=>s.includes('P'));
- $('gate').textContent=!hasPlates?'无锁 · 自由通行':state.gatesOpen?'✓ 已充能 · 通行':'▣ 需要同步压力板';
- $('frame-state').textContent=state.won?'✓ 投递成功':echo?'● 回声已激活':'● 正在记录';
- $('status').textContent=state.status;
+ const msg=prompt();if($('status').textContent!==msg)$('status').textContent=msg;
  $('rewind').disabled=state.path.length<2||state.won;
  $('wait').disabled=state.won;
- $('echo-title').textContent=echo?'时间回声已生成':'暂无回声';
- const len=state.echoPath.length-1;
- $('echo-beat').textContent=echo?Math.min(state.turn,len)+' / '+len+' 拍':state.turn+' 拍';
- $('traceFill').style.width=echo?(len>0?Math.min(100,state.turn/len*100):100)+'%':'0%';
- $('echo-desc').textContent=echo?(state.turn>=len?'回声已到终点，会停在那里。':'回声正在同步重演路线，每次行动推进一拍。'):(hasPlates?'走到一块压力板，按「生成回声」。你回起点，回声将在最后位置停下。':'收集全部星钥并到出口。每一步都会被记住，后面的站点需要回声协作。');
- $('hint-content').textContent=l.hint||'仔细观察压力板和门的位置。';
+ $('map-fit').style.setProperty('--board-ratio',(l.grid[0].length*64+40)/(l.grid.length*64+40));
+ $('hint-content').textContent=l.hint||'观察压力板和门的位置。';
  $('hint-content').hidden=!hintVisible;
- $('hint').textContent=hintVisible?'✧ 收起提示':'✧ 获取关卡提示';
+ $('hint').setAttribute('aria-expanded',String(hintVisible));
  for(const b of document.querySelectorAll('[data-dir]'))b.disabled=state.won;
  canvas.setAttribute('aria-label',label(index)+'：当前位置第 '+(state.player.x+1)+' 列、第 '+(state.player.y+1)+' 行，已收集 '+state.collected.length+' 枚星钥。'+state.status);
  renderer.render(state,{animate:animate&&!reduced});
@@ -56,22 +58,29 @@ function update({animate=true}={}){
 function loadLevel(i){
  if(!Number.isInteger(i)||i<0||i>=levels.length)return;
  if($('win-modal').open)$('win-modal').close();
- index=i;progress.last=i;save();state=createGame(levels[i]);totalMoves=0;rewinds=0;hintVisible=false;renderedWin=false;
+ if($('stations-modal').open)$('stations-modal').close();
+ notice='';index=i;progress.last=i;save();state=createGame(levels[i]);totalMoves=0;rewinds=0;hintVisible=false;renderedWin=false;
  renderLevels();update({animate:false});
 }
 function move(dir){
- if(state.won||$('help-modal').open||$('win-modal').open)return;
- const old=state.turn,next=step(state,dir);
- if(next.turn>old)totalMoves++;
+ if(state.won||paused())return;
+ const next=step(state,dir);
+ if(next.turn>state.turn)totalMoves++;
+ notice='';
+ if(next.won)notice='投递成功。';
+ else if(next.gatesOpen&&!state.gatesOpen)notice='门已解锁。';
+ else if(next.collected.length>state.collected.length)notice=next.collected.length===next.totalCrystals?'星钥已齐，前往出口。':'取得一枚星钥。';
+ else if(dir!=='wait'&&next.player.x===state.player.x&&next.player.y===state.player.y)notice=next.status.startsWith('门')?'门锁着，先踩亮压力板。':'此路不通。';
+ else if(next.level.grid[next.player.y][next.player.x]==='E'&&next.collected.length<next.totalCrystals)notice='还差 '+(next.totalCrystals-next.collected.length)+' 枚星钥。';
  state=next;update();
 }
 function doRewind(){
- if(state.won||state.path.length<2||$('help-modal').open||$('win-modal').open)return;
- state=rewind(state);rewinds++;update({animate:false});
+ if(state.won||state.path.length<2||paused())return;
+ state=rewind(state);rewinds++;notice='';update({animate:false});
 }
 function doRestart(){
  if($('win-modal').open)$('win-modal').close();
- state=restart(state);totalMoves=0;rewinds=0;renderedWin=false;update({animate:false});
+ state=restart(state);totalMoves=0;rewinds=0;renderedWin=false;hintVisible=false;notice='';update({animate:false});
 }
 function win(){
  const prev=progress.best[index], best=!Number.isFinite(prev)||totalMoves<prev;
@@ -87,13 +96,19 @@ $('next').onclick=()=>loadLevel((index+1)%levels.length);
 $('win-close').onclick=()=>$('win-modal').close();
 $('help').onclick=()=>{if(!$('help-modal').open)$('help-modal').showModal()};
 $('help-close').onclick=()=>$('help-modal').close();
+$('stations').onclick=()=>{if(!$('stations-modal').open)$('stations-modal').showModal()};
+$('stations-close').onclick=()=>$('stations-modal').close();
 $('hint').onclick=()=>{hintVisible=!hintVisible; update({animate:false})};
 $('rewind').onclick=doRewind;$('restart').onclick=doRestart;$('wait').onclick=()=>move('wait');
 for(const b of document.querySelectorAll('[data-dir]'))b.onclick=()=>move(b.dataset.dir);
 const keys={arrowup:'up',w:'up',arrowdown:'down',s:'down',arrowleft:'left',a:'left',arrowright:'right',d:'right',' ':'wait'};
 window.addEventListener('keydown',e=>{
- if(e.ctrlKey||e.altKey||e.metaKey||e.repeat||$('help-modal').open||$('win-modal').open)return;
- const k=e.key.toLowerCase();if(Object.hasOwn(keys,k)){e.preventDefault();move(keys[k]);}
+ if(e.ctrlKey||e.altKey||e.metaKey||e.repeat||paused())return;
+ const k=e.key.toLowerCase();
+ if(k==='escape'&&hintVisible){hintVisible=false;update({animate:false});return}
+ // Space on a focused control keeps its native button activation.
+ if(k===' '&&e.target?.closest?.('button, a'))return;
+ if(Object.hasOwn(keys,k)){e.preventDefault();move(keys[k]);}
  else if(k==='r'){e.preventDefault();doRewind()}else if(k==='q'){e.preventDefault();doRestart()}else if(k==='h'){e.preventDefault();$('hint').click()}
 });
 let touch=null;

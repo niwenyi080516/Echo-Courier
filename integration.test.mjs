@@ -92,7 +92,7 @@ function fakeDOM(initialProgress) {
     set(obj,prop,val){obj[prop]=val;return true;},
   });
   class Element {
-    constructor(id='',dir=''){this.id=id;this.dataset=dir?{dir}:{};this.style={};this.attrs={};this.listeners={};this.disabled=false;this.hidden=false;this.open=false;this.children=[];this.textContent='';}
+    constructor(id='',dir=''){this.id=id;this.dataset=dir?{dir}:{};this.style={setProperty(name,val){this[name]=val}};this.attrs={};this.listeners={};this.disabled=false;this.hidden=false;this.open=false;this.children=[];this.textContent='';}
     addEventListener(type,fn){this.listeners[type]=fn;}
     setAttribute(name,val){this.attrs[name]=String(val);}
     replaceChildren(){this.children=[];}
@@ -132,17 +132,17 @@ test('controller: keyboard/button controls, swipe, help, replay, score and persi
     assert.equal(saved.best[0],4);assert.equal(e.progress.textContent,'1/9');
     e.next.click();assert.equal(e['level-name'].textContent,levels[1].name);
     assert.equal(e.moves.textContent,0);
-    e.levels.children[2].click();let l=levels[2];
+    e.stations.click();assert.equal(e['stations-modal'].open,true);env.keyboard('d');assert.equal(e.moves.textContent,0);e['stations-close'].click();assert.equal(e['stations-modal'].open,false);e.stations.click();e.levels.children[2].click();assert.equal(e['stations-modal'].open,false);let l=levels[2];
     for(const dir of l.solution.record)env.arrows.find(b=>b.dataset.dir===dir).click();
-    e.rewind.click();assert.equal(e['echo-title'].textContent,'时间回声已生成');
+    e.rewind.click();assert.match(e.status.textContent,/回声重演 0/);
     for(const dir of l.solution.play)(dir==='wait'?e.wait:env.arrows.find(b=>b.dataset.dir===dir)).click();
     assert.equal(e['win-modal'].open,true);assert.ok(e['win-summary'].textContent.includes('消耗 '+l.par+' 拍'));
     saved=JSON.parse(env.storage.get('echo-courier-progress-v1'));
     assert.equal(saved.best[2],l.par);assert.equal(saved.last,2);
     env.cleanup();env=fakeDOM(JSON.stringify(saved));await import('./app.mjs?integration=reload');e=env.elements;
     assert.equal(e['level-name'].textContent,levels[2].name);assert.equal(e.progress.textContent,'2/9');
-    assert.equal(e.levels.children[0].children[1].textContent,'4 拍');assert.equal(e.levels.children[2].children[1].textContent,l.par+' 拍');
-    e.hint.click();assert.equal(e['hint-content'].hidden,false);e.hint.click();assert.equal(e['hint-content'].hidden,true);
+    assert.equal(e.levels.children[0].children[2].textContent,'最佳 4 拍');assert.equal(e.levels.children[2].children[2].textContent,'最佳 '+l.par+' 拍');
+    e.hint.click();assert.equal(e['hint-content'].hidden,false);assert.equal(e.hint.attrs['aria-expanded'],'true');env.keyboard('Escape');assert.equal(e['hint-content'].hidden,true);e.hint.click();e.hint.click();assert.equal(e['hint-content'].hidden,true);
     env.keyboard('d');env.keyboard('q');assert.equal(e.moves.textContent,0);
   } finally {env.cleanup();}
 });

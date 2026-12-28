@@ -3,57 +3,60 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0a111e">
-<meta name="description" content="回声邮差：与你过去的自己协作，穿过停滞的星际邮局。一个原创时间回响解谜小游戏。">
-<title>回声邮差 · ECHO COURIER</title>
+<meta name="theme-color" content="#09121c">
+<meta name="description" content="回声邮差：让过去的自己与你并肩，穿过九座星际邮站。">
+<title>回声邮差 · Echo Courier</title>
 <link rel="stylesheet" href="./style.css">
 </head>
 <body>
-<div class="space-bg" aria-hidden="true"></div>
-<header class="topbar">
- <a class="brand" href="./" aria-label="回声邮差"><span class="brand-icon">◈</span><span>回声邮差 <small>ECHO COURIER</small></span></a>
- <div class="top-right"><span class="signal"><i></i> 时间通道在线</span><button id="help" class="icon-button" aria-label="玩法说明">?</button></div>
-</header>
-<main class="layout">
- <section class="main-panel" aria-labelledby="level-name">
-  <div class="chapter"><span class="kicker">ORBITAL POST / 第 <span id="level-num">01</span> 站</span><span class="chip" id="sector">档案未完成</span></div>
-  <div class="headline"><div><h1 id="level-name">回声邮局</h1><p id="subtitle">在没有时间的世界寄出最后一封信。</p></div><span class="serial" aria-hidden="true">◈<br><small>TIME / SHIFT</small></span></div>
-  <div class="frame">
-   <div class="frame-header"><span>◉ &nbsp;轨道站地图</span><span id="frame-state">● 正在记录</span></div>
-   <canvas id="map" role="img" aria-label="时间回声解谜地图" tabindex="0"></canvas>
-   <div class="frame-footer"><span class="dot player-dot"></span> 你 <span class="dot echo-dot"></span> 时间回声 <span class="marker">◇</span> 星钥 <span class="marker">◎</span> 压力板 <span class="marker">▦</span> 门</div>
+<svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true"><defs>
+ <symbol id="i-post" viewBox="0 0 24 24"><path d="M2 8.5 21 3.8l-4.7 16.4-4.4-6.7-5.4 2.2 1.4-4.4Z"/><path d="m7.9 11.3 8.5-4.4-4.5 6.6"/></symbol>
+ <symbol id="i-map" viewBox="0 0 24 24"><circle cx="5" cy="17" r="2.5"/><circle cx="19" cy="7" r="2.5"/><path d="M5 14.5v-2a3 3 0 0 1 3-3h8a3 3 0 0 0 3-3"/></symbol>
+ <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.4 9a2.8 2.8 0 1 1 4.5 2.2c-1.5.8-1.9 1.3-1.9 2.7m0 2.2v.1"/></symbol>
+ <symbol id="i-gem" viewBox="0 0 24 24"><path d="m12 2.8 7.2 9.2-7.2 9.2L4.8 12Z"/><path d="m12 6.6 4.3 5.4-4.3 5.4L7.7 12Z"/></symbol>
+ <symbol id="i-beat" viewBox="0 0 24 24"><path d="M2 13h5l3.1-7 4 13 2.8-6H22"/></symbol>
+ <symbol id="i-hint" viewBox="0 0 24 24"><path d="M9.2 16.7c0-2.4-3.2-3.2-3.2-7a6 6 0 0 1 12 0c0 3.8-3.2 4.6-3.2 7zM10 20h4"/></symbol>
+ <symbol id="i-echo" viewBox="0 0 24 24"><path d="m2.8 12 8-6v12zm9 0 8-6v12z"/></symbol>
+ <symbol id="i-wait" viewBox="0 0 24 24"><path d="M8.5 6v12m7-12v12"/></symbol>
+ <symbol id="i-again" viewBox="0 0 24 24"><path d="M4.6 10A7.6 7.6 0 1 1 6.1 17M4.2 5.3v5.2h5.2"/></symbol>
+ <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M12 19V5m-6 6 6-6 6 6"/></symbol>
+ <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+</defs></svg>
+<div class="shell">
+ <header class="mast"><a class="brand" href="./"><span class="stamp"><svg aria-hidden="true"><use href="#i-post"/></svg></span>回声邮差</a>
+ <nav aria-label="游戏菜单"><button class="nav-link" id="stations" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#i-map"/></svg>选关</button>
+ <button id="help" class="icon-button" aria-label="玩法说明" title="玩法说明" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#i-help"/></svg></button></nav></header>
+ <main aria-labelledby="level-name">
+  <div class="station-head">
+   <div class="station-title"><span id="level-num" class="number" aria-label="当前站点">01</span><h1 id="level-name">未投递的信</h1></div>
+   <div class="stats"><span title="已收集的星钥"><svg aria-hidden="true"><use href="#i-gem"/></svg><span class="sr">星钥 </span><b id="crystals">0 / 1</b></span><span title="已用拍数"><svg aria-hidden="true"><use href="#i-beat"/></svg><span class="sr">已用拍数 </span><b id="moves">0</b></span></div>
   </div>
-  <div class="message" role="status" aria-live="polite"><span class="message-icon">↳</span><span id="status">航线已开启。请收集所有星钥。</span></div>
-  <div class="control-row">
-   <div class="command-set">
-    <button class="primary" id="rewind"><span>⟲</span> 生成回声 <kbd>R</kbd><small>重置时间线并重演轨迹</small></button>
-    <button class="secondary" id="wait"><span>⋯</span> 等待一拍 <kbd>空格</kbd></button>
-    <button class="secondary" id="restart"><span>↺</span> 重置 <kbd>Q</kbd></button>
-   </div>
-   <div class="dpad" aria-label="移动控制">
-    <button class="direction up" data-dir="up" aria-label="向上">↑</button>
-    <button class="direction left" data-dir="left" aria-label="向左">←</button>
-    <button class="direction down" data-dir="down" aria-label="向下">↓</button>
-    <button class="direction right" data-dir="right" aria-label="向右">→</button>
-   </div>
+  <section class="playfield" aria-label="站点地图">
+   <div class="canvas-well"><div id="map-fit"><canvas id="map" tabindex="0" role="img" aria-label="游戏地图"></canvas></div></div>
+   <div class="readout"><span class="readout-line"><i aria-hidden="true"></i><span id="status" role="status">收齐星钥，前往出口。</span></span>
+   <button id="hint" class="hint-button" aria-controls="hint-content" aria-expanded="false" title="关卡提示 (H)"><svg aria-hidden="true"><use href="#i-hint"/></svg><span>提示</span></button></div>
+   <div id="hint-content" role="status" hidden></div>
+  </section>
+  <div class="console" role="group" aria-label="游戏操作">
+   <div class="actions"><button class="action primary" id="rewind" title="回到起点，让回声重走刚才的路线 (R)"><svg aria-hidden="true"><use href="#i-echo"/></svg>生成回声<kbd>R</kbd></button>
+   <button class="action" id="wait" title="等待一拍 (空格)"><svg aria-hidden="true"><use href="#i-wait"/></svg>等待<kbd>␣</kbd></button>
+   <button class="icon-button reset" id="restart" title="重新开始 (Q)" aria-label="重新开始本关"><svg aria-hidden="true"><use href="#i-again"/></svg></button></div>
+   <div class="dpad" role="group" aria-label="方向键"><button data-dir="up" aria-label="向上"><svg aria-hidden="true"><use href="#i-arrow"/></svg></button><button data-dir="left" aria-label="向左"><svg aria-hidden="true"><use href="#i-arrow"/></svg></button><button data-dir="down" aria-label="向下"><svg aria-hidden="true"><use href="#i-arrow"/></svg></button><button data-dir="right" aria-label="向右"><svg aria-hidden="true"><use href="#i-arrow"/></svg></button></div>
   </div>
-  <p class="keyboard-hint">WASD / 方向键移动 · 也可用屏幕按钮、滑动地图移动。每次行动推进一拍。</p>
- </section>
- <aside class="sidebar">
-  <section class="panel identity"><div class="tiny-label">MISSION / 航行任务</div><h2>穿越时间的投递</h2><p>记录一段路线，然后重启，让过去的自己成为伙伴。你只有一个回声，但可以反复生成新的回声。</p><div class="objectives"><div><span>星钥</span><strong id="crystals">0 / 0</strong></div><div><span>已消耗拍数</span><strong id="moves">0</strong></div><div><span>门锁</span><strong id="gate">未解锁</strong></div></div></section>
-  <section class="panel echo-panel"><div class="tiny-label">TEMPORAL TRACE / 回声记录</div><div class="echo-head"><strong id="echo-title">暂无回声</strong><span id="echo-beat">0 拍</span></div><div class="trace" aria-hidden="true"><i id="traceFill"></i></div><p id="echo-desc">先走到一块压力板，按下「生成回声」，回声会停留在最后的位置。</p><button id="hint" class="hint-button">✧ 获取关卡提示</button><p id="hint-content" hidden></p></section>
-  <section class="panel level-panel"><div class="level-head"><div><div class="tiny-label">STATIONS / 航线</div><h2>选择站点</h2></div><span id="progress">0/0</span></div><div class="levels" id="levels" aria-label="关卡选择"></div><p class="tiny">通关后自动保存最佳拍数（仅本地浏览器）。</p></section>
- </aside>
-</main>
-<footer><span>◈ &nbsp; ECHO COURIER · 2026</span><span>独立原创解谜 · 无登录 · 单人协作</span></footer>
-<dialog id="help-modal" class="modal">
- <div class="modal-label">WELCOME, COURIER.</div><h2>回声产生于每一次行动</h2><p>这里是一座停在时间裂缝里的星际邮局。你要找齐星钥、打开门锁，将光送到出口。</p>
- <ol><li><b>移动：</b>按方向键、WASD、屏幕方向键或滑动地图。每一拍会录下你的位置。</li><li><b>生成回声：</b>按 R 或屏幕按钮回到起点。回声会逐拍重演刚才的路线，到终点就停下。星钥与门锁重置。</li><li><b>同步：</b>你和回声同时踩亮全部压力板，所有门锁会持续打开。回声不收集星钥。</li><li><b>投递：</b>你收齐星钥后到达出口。按空格等待可以让回声先走；Q 重新开始关卡。</li></ol>
- <button class="primary wide" id="help-close">开始投递 →</button>
-</dialog>
-<dialog id="win-modal" class="modal win">
- <div class="modal-label">DELIVERY SUCCESSFUL</div><div class="win-symbol">✦</div><h2>投递成功</h2><p id="win-summary"></p><div class="medals" id="medals"></div><button id="next" class="primary wide">下一站 →</button><button id="win-close" class="secondary wide">查看关卡</button>
-</dialog>
-<noscript>请启用 JavaScript 后游玩。</noscript>
-<script type="module" src="./app.mjs"></script>
+ </main>
+</div>
+<dialog id="stations-modal" aria-labelledby="stations-title"><div class="sheet">
+ <header class="sheet-head"><h2 id="stations-title">选择站点</h2><button id="stations-close" class="icon-button" aria-label="关闭选关"><svg aria-hidden="true"><use href="#i-close"/></svg></button></header>
+ <div class="sheet-note">已送达 <b id="progress">0/9</b></div><div id="levels" class="levels"></div><p class="fineprint">最佳拍数保存在此设备。</p>
+</div></dialog>
+<dialog id="help-modal" aria-labelledby="help-title"><div class="sheet">
+ <header class="sheet-head"><h2 id="help-title">怎么玩</h2><button id="help-close" class="icon-button" aria-label="关闭玩法说明"><svg aria-hidden="true"><use href="#i-close"/></svg></button></header>
+ <ol class="guide"><li><b>移动</b><span>用方向键或 WASD 移动。手机可以滑动地图，或点方向按钮。</span></li><li><b>投递</b><span>收齐菱形星钥，再走到发光的出口。</span></li><li><b>回声</b><span>按 R 回到起点。回声重走你的路线，到终点停下；星钥和门锁重置。</span></li><li><b>开门</b><span>和回声同时踩亮全部压力板，门就会保持开启。按空格可原地等一拍。</span></li></ol>
+ <div class="shortcut"><kbd>Q</kbd> 重开 <kbd>H</kbd> 提示</div>
+</div></dialog>
+<dialog id="win-modal" aria-labelledby="win-title"><div class="sheet finish">
+ <span class="medals" id="medals" aria-label="本关评级"></span><h2 id="win-title">投递成功</h2><p id="win-summary"></p>
+ <button id="next" class="action primary">下一站 →</button><button id="win-close" class="nav-link">留在本站</button>
+</div></dialog>
+<noscript>请启用 JavaScript 后游玩。</noscript><script type="module" src="./app.mjs"></script>
 </body></html>
