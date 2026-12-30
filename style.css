@@ -216,3 +216,20 @@ dialog::backdrop { background:#172a2cb8 }
   * { scroll-behavior:auto!important }
   .action:active,.reset:active,.dpad button:active { transform:none }
 }
+
+/* Night dispatch inserts a punched signal strip into the original postal case. */
+[hidden]{display:none!important}
+.chapter{min-height:44px;padding:0 10px;border:0;background:none;color:#8d402b;font-family:inherit;font-weight:700;font-size:13px;line-height:1;letter-spacing:.04em;cursor:pointer}
+.chapter:hover,.chapter:focus-visible{background:#ddd3be;border-radius:3px}
+#night-console{display:flex;align-items:center;gap:12px;min-height:32px;padding:4px 13px;background:#e4d5b4;color:#463e30;border-block:1px solid #7e7f65;font:700 12px/1.2 ui-monospace,monospace}
+#night-console small{margin-left:auto;color:#65573f;white-space:nowrap;font-size:10px}
+#tape{display:flex;align-items:center;gap:3px}
+#tape span{display:grid;place-items:center;width:17px;height:19px;border-top:1px dotted #968567;border-bottom:1px dotted #968567;font-size:12px}
+#tape [data-now=true]{outline:1px solid #5c5a44;outline-offset:1px}
+#tape [data-chan=a]{background:#c38e4c;color:#1d3029}
+#tape [data-chan=b]{background:#82b9b4;color:#1e3635}
+#night-console[data-fault=true]{background:#e4ac91}
+.undo[data-fault=true]{background:#913d2c;color:#fff3d7;border-color:#793323}
+.night-guide{padding:9px 12px;color:#4d4d3e;border-left:2px solid #a45a39;font-size:13px;line-height:1.65}
+.night-station .n{color:#9b4832}
+@media(max-width:600px){.chapter{padding:0 6px;font-size:12px}.mast nav{gap:3px}#night-console{gap:7px;padding:4px 8px}.undo{font-size:12px}#night-console small{display:none}}

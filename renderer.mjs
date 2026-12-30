@@ -1,3 +1,4 @@
+import {activeChannel,cartPositions} from './engine.mjs?v=4';
 /**
  * Echo Courier — original canvas art and HUD-independent board renderer.
  * The engine has no dependency on this module: render(state) only observes.
@@ -84,7 +85,7 @@ export class Renderer{
     const motion=animate&&!reduced&&continuous&&player&&(!same(this.lastPlayer,player)||!!echo&&(!same(this.lastEcho,echo)));
     if(this.frame)caf(this.frame);this.frame=0;
     if(motion){
-      this.anim={start:now(),duration:155,fromPlayer:this.displayPlayer||this.lastPlayer,toPlayer:player,fromEcho:this.displayEcho||this.lastEcho,toEcho:echo};
+      this.anim={start:now(),duration:155,fromPlayer:this.displayPlayer||this.lastPlayer,toPlayer:player,fromEcho:this.lastEcho&&echo&&Math.abs(this.lastEcho.x-echo.x)+Math.abs(this.lastEcho.y-echo.y)>1?echo:this.displayEcho||this.lastEcho,toEcho:echo};
       this._tick(this.anim.start);
     } else {
       this.anim=null;this.displayPlayer=player;this.displayEcho=echo;this._draw();
@@ -132,6 +133,15 @@ export class Renderer{
       circle(c,x+sx*4,y+sy*4,1.3,'#bbaf80');
     }
     for(let y=0;y<this.rows;y++)for(let x=0;x<this.cols;x++){let ch=grid[y]?.[x]||'#';this._floor(c,x,y,ch);}
+    // Inlaid rails: the entire patrol itinerary is visible, even when stationary.
+    for(const rail of s.level.carts||[]){
+      c.save();c.setLineDash([3,5]);
+      for(let i=0;i<rail.length;i++){
+        const a=center(...rail[i]),b=center(...rail[(i+1)%rail.length]);
+        line(c,...a,...b,'#ddab8270',3);
+      }
+      c.restore();
+    }
     // Draw replay path under objects, showing the echo's recorded itinerary.
     this._trail(c,s);
     const collected=new Set(s.collected||[]);
@@ -144,7 +154,11 @@ export class Renderer{
       else if(ch==='*'&&!collected.has(`${x},${y}`))this._crystal(c,x,y);
       else if(ch==='P')this._plate(c,x,y,has(s.player,x,y)||has(s.echo,x,y),s.gatesOpen);
       else if(ch==='G')this._gate(c,x,y,grid,s.gatesOpen);
+      else if('abAB'.includes(ch))this._signal(c,x,y,ch,activeChannel(s,ch.toLowerCase()));
     }
+    const carts=cartPositions(s),targets=cartPositions(s,1);
+    for(const [i,target] of targets.entries())this._cartTarget(c,carts[i],target);
+    for(const cart of carts)this._cart(c,cart);
     let e=this.displayEcho,p=this.displayPlayer;
     if(e&&p&&Math.abs(e.x-p.x)<.12&&Math.abs(e.y-p.y)<.12){
       // Two distinct silhouettes remain identifiable even when sharing a tile.
@@ -153,6 +167,12 @@ export class Renderer{
     } else {
       if(e)this._courier(c,e,true);
       if(p)this._courier(c,p,false);
+    }
+    if(s.fault){
+      const [x,y]=center(s.player.x,s.player.y);c.save();c.translate(x,y);
+      rounded(c,-30,-30,60,60,4,'#972b292d','#ffc3a5',3);
+      for(const i of [-1,1])for(const j of [-1,1]){line(c,i*28,j*28,i*18,j*28,'#e96348',5);line(c,i*28,j*28,i*28,j*18,'#e96348',5);}
+      c.restore();
     }
     this.canvas.setAttribute('aria-label',`地图 ${this.cols} 列 ${this.rows} 行；邮差位置第 ${s.player.x+1} 列第 ${s.player.y+1} 行；第 ${s.turn||0} 拍；星钥 ${collected.size} / ${s.totalCrystals||0}；${s.echo?'回声已激活':'无回声'}；${s.status||''}`);
   }
@@ -208,6 +228,43 @@ export class Renderer{
     c.stroke();c.setLineDash([]);
     const last=s.echoPath[s.echoPath.length-1];if(last){let [x,y]=center(last.x,last.y);circle(c,x,y,5,null,'#55d9d780',1.4);circle(c,x,y,1.4,'#55d9d7');}
     c.restore();
+  }
+  _signal(c,x,y,ch,active){
+    const [a,b]=center(x,y),one=ch.toLowerCase()==='a',pad=ch===ch.toLowerCase(),ink=one?'#edb264':'#9bd9dc',light=one?'#fff1ae':'#dcf6ed';
+    c.save();c.translate(a,b);
+    if(pad){
+      if(one)circle(c,0,0,24,'#263c35',ink,1.8);
+      else poly(c,[[0,-26],[26,0],[0,26],[-26,0]],'#233d3d',ink,1.8);
+      circle(c,0,0,15,active?ink:'#405049',active?light:ink,2);
+      txt(c,one?'I':'II',0,1,active?'#26392f':ink,18);
+      for(const i of [-1,1])circle(c,i*19,0,1.8,active?light:ink);
+    }else{
+      rounded(c,-26,-22,52,44,3,'#293d36','#8b9680',1.5);
+      for(const i of [-1,1]){
+        rounded(c,i*21-3,-18,6,36,2,active?ink:'#7b8171',ink,1);
+        if(!active){line(c,i*19,-13,i*3,9,ink,5);line(c,i*19,12,i*3,-8,ink,3);}
+      }
+      if(active){c.setLineDash([2,4]);line(c,-14,0,14,0,ink,1.5);c.setLineDash([]);}
+      rounded(c,-10,-25,20,12,1,active?light:'#344a40',ink,1);
+      txt(c,one?'I':'II',0,-18.5,active?'#26392f':ink,10);
+    }
+    c.restore();
+  }
+  _cartTarget(c,p,q){
+    const [x,y]=center(q.x,q.y),dx=q.x-p.x,dy=q.y-p.y;
+    c.save();c.translate(x,y);c.setLineDash([6,3]);
+    rounded(c,-28,-28,56,56,5,'#d7523226','#ff9e74',2.2);c.setLineDash([]);
+    if(dx||dy){c.rotate(Math.atan2(dy,dx));poly(c,[[16,-6],[23,0],[16,6]],'#ffb08c','#623a32',1);}
+    c.restore();
+  }
+  _cart(c,p){
+    const [x,y]=center(p.x,p.y);c.save();c.translate(x,y);
+    rounded(c,-19,-15,38,29,4,'#b85338','#2c362c',2);
+    rounded(c,-16,-18,32,6,2,'#f2b18c','#513a2c',1.2);
+    for(const i of [-1,1])circle(c,i*12,16,4,'#393c33','#d0b386',1.4);
+    rounded(c,-10,-6,20,13,1,'#f3d9ab','#65382c',1.2);
+    poly(c,[[-9,-5],[0,2],[9,-5]],null,'#995f41',1.4);
+    circle(c,15,9,2.2,'#ffe69f');c.restore();
   }
   _start(c,x,y){
     const [a,b]=center(x,y);

@@ -146,3 +146,27 @@ test('controller: keyboard/button controls, swipe, help, replay, score and persi
     env.keyboard('d');env.keyboard('q');assert.equal(e.moves.textContent,0);
   } finally {env.cleanup();}
 });
+
+test('夜班直达与触屏：不覆盖旧分数；碰撞、撤一拍、送达、重载 (mock DOM)',async()=>{
+ const {nightLevels}=await import('./night.mjs'),l=nightLevels[0],letters={L:'left',R:'right',U:'up',D:'down',W:'wait'};
+ let env=fakeDOM(JSON.stringify({best:{2:19},last:2}));
+ let prior=Object.getOwnPropertyDescriptor(globalThis,'location');
+ try{
+  Object.defineProperty(globalThis,'location',{configurable:true,value:{search:'?chapter=night&v=4'}});
+  await import('./app.mjs?integration=night');const e=env.elements;
+  assert.equal(e['level-name'].textContent,l.name);assert.equal(e['night-console'].hidden,false);assert.equal(e.undo.hidden,false);
+  function go(k){if(k==='W')e.wait.click();else env.arrows.find(b=>b.dataset.dir===letters[k]).click();}
+  for(const k of l.tape)go(k);e.rewind.click();assert.match(e['tape-label'].textContent,/循环 1\/4/);
+  for(const k of l.play.slice(0,-1))go(k);
+  const score=e.moves.textContent;
+  e.map.listeners.pointerdown({pointerType:'touch',pointerId:8,clientX:85,clientY:40});
+  e.map.listeners.pointerup({pointerId:8,clientX:85,clientY:100});
+  assert.match(e.status.textContent,/撞上邮车/);assert.equal(e.wait.disabled,true);assert.equal(e.rewind.disabled,true);
+  const frozen=e.moves.textContent;env.keyboard('a');assert.equal(e.moves.textContent,frozen);
+  env.keyboard('z');assert.equal(e.moves.textContent,score);assert.equal(e.wait.disabled,false);go('R');
+  assert.equal(e['win-modal'].open,true);assert.equal(e.medals.textContent,'✦✦✦');
+  const save=JSON.parse(env.storage.get('echo-courier-progress-v1'));assert.equal(save.best[2],19);assert.equal(save.best[9],l.par);
+  assert.equal(e['night-progress'].textContent,'1/5');e.next.click();assert.equal(e['level-name'].textContent,nightLevels[1].name);
+  e.chapter.click();assert.equal(e['level-name'].textContent,levels[0].name);e.chapter.click();assert.equal(e['level-name'].textContent,l.name);
+ }finally{env.cleanup();if(prior)Object.defineProperty(globalThis,'location',prior);else delete globalThis.location;}
+});
